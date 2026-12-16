@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #2b2420; --muted: #6f655d; --paper: #fbf7f0; --card: #fff; --line: #e7ddd0;
+    --accent: #9c3d26; --accent-ink: #fff; --soft: #f3ebdf;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 40px 0 8px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2.3rem; line-height: 1.15; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 6px; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 6px 0; }
+
+  /* Controls */
+  .views { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 18px 0 10px; background: var(--card); }
+  .views button { font: inherit; font-size: .95rem; font-weight: 600; border: 0; background: none; padding: 8px 16px; cursor: pointer; color: var(--ink); }
+  .views button + button { border-left: 1px solid var(--line); }
+  .views button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px 5px 9px; font: inherit; font-size: .88rem;
+          cursor: pointer; display: inline-flex; align-items: center; gap: 7px; color: var(--ink); }
+  .chip .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .chip[aria-pressed="false"] { opacity: .45; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 9px; border: 1px solid var(--line);
+         background: var(--soft); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; cursor: pointer; font-family: inherit; }
+
+  /* Listings */
+  .group { font-family: Georgia, serif; font-size: 1.35rem; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 30px 0 10px; }
+  .group .sub { font-family: system-ui, sans-serif; font-size: .85rem; color: var(--muted); font-weight: normal; }
+  .group .today { color: var(--accent); font-size: .9rem; font-family: system-ui, sans-serif; }
+  .dance { display: grid; grid-template-columns: 92px 1fr; gap: 14px; background: var(--card); border: 1px solid var(--line);
+           border-left: 5px solid var(--c); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .dance.nosess { grid-template-columns: 1fr; }
+  .dance.off { opacity: .6; }
+  .dance.maybe { border-style: dashed; border-left-style: solid; }
+  .time { font-weight: 700; font-size: .95rem; line-height: 1.3; }
+  .time .dow { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tc); margin-right: 10px; }
+  .dance h3 { margin: 1px 0 2px; font-size: 1.07rem; }
+  .dance h3 a { color: var(--ink); text-decoration-color: var(--line); }
+  .dance h3 a:hover { color: var(--accent); }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .when { font-size: .93rem; }
+  .note { margin: 3px 0 0; font-size: .93rem; }
+  .next { font-size: .85rem; color: var(--ink); background: var(--soft); border-radius: 6px; padding: 1px 7px; display: inline-block; margin-top: 4px; }
+  .links { margin-top: 6px; font-size: .85rem; display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
+  .links .upd { color: var(--muted); }
+  .sess + .sess { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; }
+  .empty { color: var(--muted); font-style: italic; }
+  .dance:target { box-shadow: 0 0 0 3px var(--accent); }
+
+  /* Add-to-calendar menu */
+  button.cal { font: inherit; font-size: .85rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0;
+               text-decoration: underline; cursor: pointer; }
+  #calmenu { position: absolute; z-index: 1000; background: #fff; border: 1px solid var(--line); border-radius: 10px;
+             box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 6px 0 8px; font-size: .92rem; width: 320px; max-width: calc(100vw - 8px); }
+  #calmenu .h { font-weight: 700; padding: 8px 14px 2px; font-size: .85rem; color: var(--ink); }
+  #calmenu .h + .sub, #calmenu .sub { padding: 0 14px 4px; color: var(--muted); font-size: .8rem; }
+  #calmenu .sep { border-top: 1px solid var(--line); margin: 6px 0 0; }
+  #calmenu a { display: block; padding: 5px 14px 5px 22px; color: var(--ink); text-decoration: none; }
+  #calmenu a:hover, #calmenu a:focus { background: var(--soft); outline: none; }
+  #calmenu label { display: flex; gap: 8px; align-items: center; padding: 2px 14px 4px; font-size: .85rem; }
+  #calmenu input[type=date] { font: inherit; font-size: .88rem; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  #calmenu .warnday { color: #a04000; font-size: .8rem; padding: 0 14px; }
+
+  /* Map */
+  .maprow { margin: 12px 0 4px; }
+  #mapbtn { padding: 9px 18px; font-size: 1rem; border: 2px solid var(--accent); color: var(--accent); background: var(--card); }
+  #mapbtn:hover { background: var(--soft); }
+  #mapbox { margin: 10px 0 4px; }
+  #map { height: 26rem; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+  .mapnote { color: var(--muted); font-size: .8rem; margin: 4px 0 0; }
+  .leaflet-popup-content { font: 13px/1.4 system-ui, sans-serif; }
+  .leaflet-popup-content .ev { display: block; margin: .4rem 0 0; }
+  .leaflet-popup-content a { color: var(--accent); }
+
+  footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); margin-top: 40px; padding: 18px 0 40px; }
+  @media (max-width: 560px) {
+    h1 { font-size: 1.8rem; }
+    .dance { grid-template-columns: 1fr; gap: 4px; }
+    .time .dow { display: inline; margin-right: 6px; }
+    .views button { padding: 8px 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <p class="lede" id="intro"></p>
+    <p class="hint">Every listing has a <b>+ Add to calendar</b> button for one date, and dances with a fixed pattern (every Thursday, 2nd and 4th Fridays…) also have <b>+ Repeat on calendar</b>, which adds it as a repeating event. Always check the group’s own site before you go: dates and times change, and dances are cancelled for holidays and weather.</p>
+  </header>
+
+  <div class="views" role="group" aria-label="View">
+    <button type="button" data-view="day" aria-pressed="true">By day of the week</button>
+    <button type="button" data-view="style" aria-pressed="false">By dance style</button>
+    <button type="button" data-view="soon" aria-pressed="false">Next two weeks</button>
+  </div>
+  <p class="hint" style="margin-top:0">Click a dance style to show only that style, then click others to add or remove them.</p>
+  <div class="filters" id="filters"></div>
+  <div class="maprow"><button type="button" class="btn" id="mapbtn" aria-expanded="false" aria-controls="mapbox">Show map</button></div>
+  <div id="mapbox" hidden>
+    <div id="map"></div>
+    <p class="mapnote">One dot per hall; bigger dots have more dances, and a dot takes a style’s color when only that style meets there. Click a dot to see its dances. The style buttons filter the map too.</p>
+  </div>
+  <div id="list"></div>
+
+  <footer>
+    <p>An unofficial page compiled from the Folk Arts Center of New England’s <a id="src">Folk Dancing ’Round Boston</a> listings, where each listing’s “updated” date comes from. To add or correct a listing, contact FAC’s web editor through that page. Dates of the Folk Arts Center’s own series come from my <a id="faclink">FACONE events calendar</a>, which lists every date. Last updated <span id="updated"></span>.</p>
+    <p>Source code and how to update it: <a href="https://github.com/erich666/bostondances">github.com/erich666/bostondances</a></p>
+    <p>You might also be interested in my <a href="https://erich666.github.io/folkstuff/">folk &amp; trad music calendar</a> for Somerville and Cambridge, or my <a href="https://erich666.github.io/boston_song_sessions/">Boston song sessions list</a> of pub sings and chantey sings.</p>
+    <p>This is a not-for-profit hobby project. The page has no ads, tracking, or analytics, and it collects and stores nothing about its visitors, not even in your own browser. “+ Add to calendar” opens your calendar service’s own new-event page, or makes the .ics file in your browser. If you click “Show map”, your browser then loads the map images from OpenStreetMap.</p>
+  </footer>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const ST = DATA.styles, TZ = "America/New_York";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const DAYNAME = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+const ORD = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", "-1": "last" };
+document.title = DATA.region.title;
+$("title").textContent = DATA.region.title;
+$("intro").textContent = DATA.region.intro;
+$("src").href = DATA.region.source;
+$("faclink").href = DATA.facone;
+
+/* ---------- Dates (all in Boston time) ---------- */
+const todayISO = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const wd = d => (d.getDay() + 6) % 7;                                   // 0 = Monday
+const fmtDate = (s, opts) => parse(s).toLocaleDateString("en-US", opts || { weekday: "short", month: "short", day: "numeric" });
+function fmtTime(t) {
+  let [h, m] = t.split(":").map(Number);
+  if (h === 12 && !m) return "noon";
+  const ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12;
+  return m ? `${h}:${String(m).padStart(2, "0")}${ap}` : `${h}${ap}`;
+}
+function timeRange(s) {        // "7:30–10:30pm", "2–5:30pm", "11am–2pm"
+  if (!s.end) return fmtTime(s.start);
+  const a = fmtTime(s.start), b = fmtTime(s.end);
+  return (a.endsWith("pm") && b.endsWith("pm")) || (a.endsWith("am") && b.endsWith("am")) ? a.slice(0, -2) + "–" + b : a + "–" + b;
+}
+function endOf(s) {            // listed end, or two hours after the start
+  if (s.end) return s.end;
+  const [h, m] = s.start.split(":").map(Number);
+  return `${String(Math.min(h + 2, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+function offset(day) {         // US daylight time: 2nd Sunday of March to 1st Sunday of November
+  const d = parse(day), y = d.getFullYear();
+  const sun = (mo, n) => { const f = new Date(y, mo, 1); return new Date(y, mo, 1 + (7 - f.getDay()) % 7 + 7 * (n - 1)); };
+  return d >= sun(2, 2) && d < sun(10, 1) ? "-04:00" : "-05:00";
+}
+const isoTime = (day, hhmm) => `${day}T${hhmm}:00${offset(day)}`;
+
+/* ---------- Schedules ---------- */
+const inSeason = (s, d) => !s.months || s.months.includes(d.getMonth() + 1);
+function fits(s, d) {          // does session s meet on date d? (irregular: could it?)
+  if (wd(d) !== s.day || !inSeason(s, d)) return false;
+  if (!s.nth || !s.nth.length) return true;
+  const n = Math.ceil(d.getDate() / 7), last = addDays(d, 7).getMonth() !== d.getMonth();
+  return s.nth.includes(n) || (last && s.nth.includes(-1));
+}
+const exact = s => s.feed && FAC[s.feed];        // exact dates from the FACONE calendar, once loaded
+function nextDate(s, from) {   // next date it meets (or, for "dates vary", could meet)
+  const f = from || todayISO;
+  if (exact(s)) { const x = FAC[s.feed].find(x => x >= f); if (x) return x; }
+  let d = parse(f);
+  for (let i = 0; i < 400; i++, d = addDays(d, 1)) if (fits(s, d)) return iso(d);
+  return f;
+}
+function pattern(s) {          // "every 2nd & 4th Friday, September–June"
+  const day = DAYNAME[s.day];
+  let p = !s.nth ? `${day}s, dates vary` : !s.nth.length ? `every ${day}` :
+    `every ${s.nth.map(n => ORD[n]).join(" & ")} ${day} of the month`;
+  if (s.months) p += `, ${MONTH[s.months[0] - 1]}–${MONTH[s.months.at(-1) - 1]}`;
+  return p;
+}
+
+/* ---------- Exact dates of FAC's own series, read from the FACONE calendar ---------- */
+const FAC = {};
+async function loadFacone() {
+  const feeds = [...new Set(DATA.dances.flatMap(d => d.sessions.map(s => s.feed)).filter(Boolean))];
+  await Promise.all(feeds.map(async f => {
+    try {
+      const r = await fetch(DATA.facone + "facone-" + f + ".ics");
+      if (!r.ok) return;
+      const t = await r.text();
+      FAC[f] = [...t.split("BEGIN:VEVENT").slice(1).join("").matchAll(/^DTSTART[^:\r\n]*:(\d{4})(\d\d)(\d\d)/gm)].map(m => `${m[1]}-${m[2]}-${m[3]}`).sort();
+    } catch (e) { /* offline or blocked: those dances just say "dates vary" */ }
+  }));
+}
+
+/* ---------- + Add to calendar ---------- */
+const SESS = [];               // session id -> {d: dance, s: session}
+DATA.dances.forEach((d, i) => d.sessions.forEach((s, j) => { s.id = `d${i}s${j}`; SESS.push({ d, s }); SESS[s.id] = { d, s }; }));
+const compact = s => s.replace(/[-:]/g, "");
+const utcStamp = t => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const pageURL = location.protocol.startsWith("http") ? location.href.split("#")[0] : "";
+function body(d, s, repeating) {
+  return [s.when + " · " + timeRange(s) + (s.end ? "" : " (end time not listed)"), d.about,
+    d.sponsor && "Sponsor: " + d.sponsor, d.url,
+    (repeating ? "Repeating event made from the group’s usual schedule: holidays, cancellations and changes are not included. " : "") +
+    "Check the group’s site before you go." + (pageURL ? "\nFrom " + DATA.region.title + ", " + pageURL : "")]
+    .filter(Boolean).join("\n\n");
+}
+const q = o => Object.entries(o).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+function oneLinks(d, s, day) {
+  const st = isoTime(day, s.start), en = isoTime(day, endOf(s)), text = body(d, s, false);
+  const g = { action: "TEMPLATE", text: d.name, location: d.venue, details: text,
+    dates: compact(st.slice(0, 19)) + "/" + compact(en.slice(0, 19)), ctz: TZ };
+  const ms = { path: "/calendar/action/compose", rru: "addevent", subject: d.name, location: d.venue,
+    body: text, startdt: st, enddt: en };
+  const y = { v: 60, title: d.name, in_loc: d.venue, desc: text, st: utcStamp(st), et: utcStamp(en) };
+  return [["Google Calendar", "https://calendar.google.com/calendar/render?" + q(g)],
+          ["Outlook.com", "https://outlook.live.com/calendar/0/deeplink/compose?" + q(ms)],
+          ["Outlook / Microsoft 365 (work, school)", "https://outlook.office.com/calendar/0/deeplink/compose?" + q(ms)],
+          ["Yahoo Calendar", "https://calendar.yahoo.com/?" + q(y)]];
+}
+function googleRepeating(d, s, day) {
+  return "https://calendar.google.com/calendar/render?" + q({ action: "TEMPLATE", text: d.name, location: d.venue,
+    details: body(d, s, true), ctz: TZ, recur: "RRULE:" + s.rrule,
+    dates: day.replace(/-/g, "") + "T" + compact(s.start) + "00/" + day.replace(/-/g, "") + "T" + compact(endOf(s)) + "00" });
+}
+const VTZ = ["BEGIN:VTIMEZONE", "TZID:America/New_York",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0400", "TZNAME:EDT", "DTSTART:19700308T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:-0400", "TZOFFSETTO:-0500", "TZNAME:EST", "DTSTART:19701101T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU", "END:STANDARD", "END:VTIMEZONE"];
+function fold(line) {          // 75 octets a line (RFC 5545), not splitting characters
+  const enc = new TextEncoder(), out = []; let cur = "", n = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ""; n = 0; }
+    cur += ch; n += b;
+  }
+  out.push(cur); return out.join("\r\n ");
+}
+function ics(d, s, day, repeating) {
+  const x = t => t.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n");
+  const slug = d.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//bostondances//Regular folk dances//EN", "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH", ...VTZ, "BEGIN:VEVENT",
+    `UID:${slug}-${DAYS[s.day]}${compact(s.start)}-${repeating ? "repeating" : compact(day)}@bostondances`,
+    "DTSTAMP:" + utcStamp(new Date().toISOString()),
+    `DTSTART;TZID=${TZ}:${compact(day)}T${compact(s.start)}00`,
+    `DTEND;TZID=${TZ}:${compact(day)}T${compact(endOf(s))}00`];
+  if (repeating) L.push("RRULE:" + s.rrule);
+  L.push("SUMMARY:" + x(d.name), "LOCATION:" + x(d.venue), "DESCRIPTION:" + x(body(d, s, repeating)));
+  if (d.url) L.push("URL:" + d.url);
+  L.push("END:VEVENT", "END:VCALENDAR");
+  return L.map(fold).join("\r\n") + "\r\n";
+}
+const fileName = (d, tail) => (d.name.replace(/[^\w\- ]+/g, "").trim().slice(0, 50) || "dance") + " " + tail + ".ics";
+
+const calMenu = document.createElement("div");
+calMenu.id = "calmenu"; calMenu.hidden = true; calMenu.setAttribute("role", "dialog");
+calMenu.setAttribute("aria-label", "Add to calendar");
+document.body.appendChild(calMenu);
+let blobs = [];
+function link(parent, text, href, file) {
+  const a = document.createElement("a");
+  a.textContent = text; a.href = href;
+  if (file) { a.download = file; blobs.push(href); } else { a.target = "_blank"; a.rel = "noopener"; }
+  a.addEventListener("click", () => setTimeout(() => calMenu.hidden = true, 0));
+  parent.appendChild(a); return a;
+}
+function el(cls, text, tag) { const e = document.createElement(tag || "div"); e.className = cls; if (text) e.textContent = text; calMenu.appendChild(e); return e; }
+function blobURL(text) { return URL.createObjectURL(new Blob([text], { type: "text/calendar" })); }
+function openMenu(btn) {
+  const { d, s } = SESS[btn.dataset.sid];
+  blobs.forEach(u => URL.revokeObjectURL(u)); blobs = [];
+  calMenu.textContent = "";
+  const first = btn.dataset.date || nextDate(s);
+
+  if (btn.dataset.kind === "repeat") {
+    const day = nextDate(s);
+    el("h", "Repeat on your calendar");
+    el("sub", `${pattern(s)}, ${timeRange(s)}, starting ${fmtDate(day)}`);
+    link(calMenu, "Google Calendar", googleRepeating(d, s, day));
+    link(calMenu, "Apple Calendar, Outlook, other (.ics file)", blobURL(ics(d, s, day, true)), fileName(d, "repeating"));
+    el("sub", "Outlook.com and Yahoo can’t take a repeating event from a link: download the .ics file, then in Outlook.com use Add calendar → Upload from file. The repeats follow the usual pattern only, so holidays and cancellations aren’t included.");
+    const r = btn.getBoundingClientRect();
+    calMenu.style.left = (scrollX + Math.max(4, Math.min(r.left, innerWidth - 330))) + "px";
+    calMenu.style.top = (scrollY + r.bottom + 4) + "px";
+    calMenu.hidden = false; calMenu.owner = btn;
+    calMenu.querySelector("a").focus({ preventScroll: true });
+    return;
+  }
+
+  // One date, with a date picker (the next date it meets, or could meet)
+  el("h", "Add one date");
+  const lab = el("", "", "label");
+  lab.append("Date:");
+  const inp = document.createElement("input");
+  inp.type = "date"; inp.value = first; inp.min = todayISO; lab.appendChild(inp);
+  const warn = el("warnday");
+  if (!s.nth && !exact(s)) el("sub", "Dates vary: check the group’s schedule and pick the right date.");
+  const box = el("");
+  const fill = () => {
+    box.textContent = ""; const day = inp.value || first;
+    warn.textContent = wd(parse(day)) !== s.day ? `That’s a ${DAYNAME[wd(parse(day))]}; this dance meets on ${DAYNAME[s.day]}s.` : "";
+    for (const [t, h] of oneLinks(d, s, day)) link(box, t, h);
+    link(box, "Apple Calendar / other (.ics file)", blobURL(ics(d, s, day, false)), fileName(d, day));
+  };
+  inp.addEventListener("change", fill); fill();
+  const r = btn.getBoundingClientRect();
+  calMenu.style.left = (scrollX + Math.max(4, Math.min(r.left, innerWidth - calMenu.offsetWidth - 8, innerWidth - 330))) + "px";
+  calMenu.style.top = (scrollY + r.bottom + 4) + "px";
+  calMenu.hidden = false; calMenu.owner = btn;
+  inp.focus({ preventScroll: true });
+}
+document.addEventListener("click", ev => {
+  const btn = ev.target.closest("button.cal");
+  if (!btn) { if (!calMenu.contains(ev.target)) calMenu.hidden = true; return; }
+  if (!calMenu.hidden && calMenu.owner === btn) { calMenu.hidden = true; return; }
+  openMenu(btn);
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !calMenu.hidden) { calMenu.hidden = true; calMenu.owner?.focus(); } });
+
+/* ---------- Filters and views ---------- */
+const used = Object.keys(ST).filter(k => DATA.dances.some(d => d.styles.includes(k)));
+const on = new Set(used);
+let view = "day";
+for (const k of used) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.dataset.k = k; b.setAttribute("aria-pressed", "true");
+  b.innerHTML = `<span class="dot" style="background:${ST[k].color}"></span>${esc(ST[k].name)}`;
+  b.onclick = ev => {
+    if (ev.altKey || ev.metaKey || on.size === used.length) { on.clear(); on.add(k); }
+    else if (on.has(k)) { on.delete(k); if (!on.size) used.forEach(x => on.add(x)); }
+    else on.add(k);
+    document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", on.has(c.dataset.k)));
+    render();
+  };
+  $("filters").append(b);
+}
+document.querySelectorAll(".views button").forEach(b => b.onclick = () => {
+  view = b.dataset.view;
+  document.querySelectorAll(".views button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+const shownDance = d => d.styles.some(k => on.has(k));
+const color = d => ST[d.styles.find(k => on.has(k)) || d.styles[0]].color;
+
+/* ---------- Cards ---------- */
+function sessHTML(d, s, opts) {
+  const day = opts.date || nextDate(s), out = !inSeason(s, parse(todayISO)) && !opts.date;
+  let next;
+  if (opts.date) next = "";
+  else if (exact(s)) next = `Next: ${fmtDate(day)}`;
+  else if (!s.nth) next = out ? `Season starts in ${MONTH[s.months[0] - 1]}` : "";
+  else next = (out ? "Off season. " : "") + `Next: ${fmtDate(day)}${day === todayISO ? " (today)" : ""}`;
+  return `<div class="sess">
+    <div class="when">${esc(s.when)}${opts.showTime ? " · " + timeRange(s) : ""}</div>
+    ${next ? `<span class="next">${esc(next)}</span>` : ""}
+    <div class="links"><button type="button" class="cal" data-kind="one" data-sid="${s.id}"${opts.date ? ` data-date="${opts.date}"` : ""} aria-haspopup="dialog">+ Add to calendar</button>${s.rrule ? `<button type="button" class="cal" data-kind="repeat" data-sid="${s.id}" aria-haspopup="dialog">+ Repeat on calendar</button>` : ""}${s.feed ? `<a href="${esc(DATA.facone)}" target="_blank" rel="noopener">All dates (FACONE calendar)</a>` : ""}</div>
+  </div>`;
+}
+function card(d, sessions, opts = {}) {
+  const tags = d.styles.map(k => `<span class="tag" style="--tc:${ST[k].color}">${esc(ST[k].name)}</span>`).join("");
+  const s0 = sessions[0];
+  const off = s0 && !opts.date && !inSeason(s0, parse(todayISO));
+  const left = s0 && !opts.multi ? `<div class="time">${opts.dow ? `<span class="dow">${DAYNAME[s0.day].slice(0, 3)}</span>` : ""}${timeRange(s0)}</div>` : "";
+  const title = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.name)}</a>` : esc(d.name);
+  return `<article class="dance${left ? "" : " nosess"}${off ? " off" : ""}${opts.maybe ? " maybe" : ""}" style="--c:${color(d)}">
+    ${left}<div>${tags}
+      <h3>${title}</h3>
+      <div class="meta">${esc(d.town)}${d.venue ? " · " + esc(d.venue) : ""}</div>
+      ${d.sponsor ? `<div class="meta">${esc(d.sponsor)}</div>` : ""}
+      ${d.about ? `<p class="note">${esc(d.about)}</p>` : ""}
+      ${sessions.map(s => sessHTML(d, s, { ...opts, showTime: opts.multi })).join("") ||
+        `<div class="links"><span class="upd">No regular schedule${d.url ? ": see their site" : ""}.</span></div>`}
+      <div class="links">${d.venue && d.venue.includes(",") ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.venue)}" target="_blank" rel="noopener">Directions</a>` : ""}
+        ${d.updated ? `<span class="upd">Listing updated ${esc(d.updated)}</span>` : ""}</div>
+    </div></article>`;
+}
+const byStart = (a, b) => a.s.start.localeCompare(b.s.start) || a.d.name.localeCompare(b.d.name);
+
+function render() {
+  let h = "";
+  const all = SESS.filter(x => shownDance(x.d));
+  if (view === "day") {
+    for (let day = 0; day < 7; day++) {
+      const here = all.filter(x => x.s.day === day).sort(byStart);
+      if (!here.length) continue;
+      h += `<h2 class="group">${DAYNAME[day]}s</h2>` + here.map(x => card(x.d, [x.s])).join("");
+    }
+  } else if (view === "style") {
+    for (const k of used.filter(k => on.has(k))) {
+      const here = DATA.dances.filter(d => d.styles.includes(k));
+      h += `<h2 class="group">${esc(ST[k].name)}</h2>` +
+        here.map(d => card(d, d.sessions, { multi: d.sessions.length > 1, dow: true })).join("");
+    }
+    if (on.size === used.length)
+      for (const [k, s] of Object.entries(ST)) if (s.empty) h += `<h2 class="group">${esc(s.name)}</h2><p class="empty">${esc(s.empty)}</p>`;
+  } else {
+    h += `<p class="hint">Worked out from each group’s usual schedule (the Folk Arts Center’s own series from their exact dates), so holiday breaks and cancellations don’t show here. Check before you go.</p>`;
+    let d = parse(todayISO);
+    for (let i = 0; i < 14; i++, d = addDays(d, 1)) {
+      const day = iso(d);
+      const here = all.filter(x => exact(x.s) ? FAC[x.s.feed].includes(day) : x.s.nth && fits(x.s, d)).sort(byStart);
+      h += `<h2 class="group">${fmtDate(day, { weekday: "long", month: "long", day: "numeric" })}${day === todayISO ? ' <span class="today">today</span>' : ""}</h2>` +
+        (here.map(x => card(x.d, [x.s], { date: day })).join("") || `<p class="empty">Nothing regular listed.</p>`);
+    }
+    const end = addDays(parse(todayISO), 13);
+    const vary = all.filter(x => !x.s.nth && !exact(x.s) && (() => { for (let e = parse(todayISO); e <= end; e = addDays(e, 1)) if (fits(x.s, e)) return true; return false; })());
+    if (vary.length)
+      h += `<h2 class="group">Dates vary <span class="sub">These might meet in the next two weeks: check their sites.</span></h2>` +
+        vary.sort((a, b) => a.s.day - b.s.day || byStart(a, b)).map(x => card(x.d, [x.s], { dow: true, maybe: true })).join("");
+  }
+  $("list").innerHTML = h || `<p class="empty">Nothing to show for this selection.</p>`;
+  calMenu.hidden = true;
+  drawMap(true);
+}
+
+/* ---------- Map: Leaflet and OpenStreetMap load only after "Show map" ---------- */
+let map = null, dots = {};
+function popup(venue) {
+  const here = DATA.dances.filter(d => d.venue === venue && shownDance(d));
+  return "<b>" + esc(venue) + "</b>" + here.map(d => '<span class="ev">' + (d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.name)}</a>` : esc(d.name)) +
+    "<br>" + d.sessions.map(s => esc(s.when) + ", " + timeRange(s)).join("<br>") + "</span>").join("");
+}
+function drawMap(fit) {
+  if (!map) return;
+  const pts = [];
+  for (const [venue, m] of Object.entries(dots)) {
+    const here = DATA.dances.filter(d => d.venue === venue && shownDance(d));
+    if (!here.length) { m.remove(); continue; }
+    const styles = new Set(here.flatMap(d => d.styles.filter(k => on.has(k))));
+    const c = styles.size === 1 ? ST[[...styles][0]].color : "#2b2420";
+    m.setStyle({ color: c, fillColor: c }).setRadius(6 + 3 * Math.sqrt(here.reduce((n, d) => n + Math.max(1, d.sessions.length), 0))).addTo(map);
+    pts.push(m.getLatLng());
+  }
+  if (fit && pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [25, 25], maxZoom: 14 });
+}
+function initMap() {
+  map = L.map("map");
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+  for (const [venue, p] of Object.entries(DATA.places))
+    dots[venue] = L.circleMarker([p.lat, p.lon], { weight: 1.5, fillOpacity: .55 }).bindPopup(() => popup(venue));
+  drawMap(true);
+}
+$("mapbtn").onclick = () => {
+  const box = $("mapbox"), show = box.hidden;
+  box.hidden = !show;
+  $("mapbtn").textContent = show ? "Hide map" : "Show map";
+  $("mapbtn").setAttribute("aria-expanded", show);
+  if (!show) return;
+  if (map) { map.invalidateSize(); drawMap(true); return; }
+  const css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = "leaflet/leaflet.css";
+  document.head.appendChild(css);
+  const js = document.createElement("script");
+  js.src = "leaflet/leaflet.js"; js.onload = initMap;
+  js.onerror = () => { $("map").textContent = "Sorry, the map could not be loaded."; };
+  document.head.appendChild(js);
+};
+
+$("updated").textContent = fmtDate(DATA.updated, { month: "long", day: "numeric", year: "numeric" });
+render();
+loadFacone().then(render);
+</script>
+</body>
+</html>
