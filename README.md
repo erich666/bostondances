@@ -5,7 +5,7 @@ Folk Arts Center of New England's
 [Folk Dancing 'Round Boston](https://www.facone.org/about/about-folk-dancing-round-boston.html)
 listings.
 
-Live at **https://erich666.github.io/bostondances/**
+Live at **https://erich666.github.io/bostondances/**, short link for sharing: **https://bit.ly/bostondances**
 
 Every listing has two kinds of button:
 
