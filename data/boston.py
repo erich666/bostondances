@@ -33,9 +33,10 @@ REGION = {
     "subtitle": "Regular dances",
     "page": "index.html",
     "source": "https://www.facone.org/about/about-folk-dancing-round-boston.html",
+    # In "intro", [square brackets] mark the text that links to "source".
     "intro": ("The regularly scheduled social dance series of recreational folk dance groups in "
-              "Greater Boston, mostly within Route 495, from the Folk Arts Center of New England’s "
-              "listings."),
+              "Greater Boston, mostly within Route 495, from [the Folk Arts Center of New England’s "
+              "listings]."),
 }
 
 STYLES = {

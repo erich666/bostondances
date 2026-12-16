@@ -133,7 +133,7 @@ const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 const ORD = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", "-1": "last" };
 document.title = DATA.region.title;
 $("title").textContent = DATA.region.title;
-$("intro").textContent = DATA.region.intro;
+$("intro").innerHTML = esc(DATA.region.intro).replace(/\[(.+?)\]/, `<a href="${esc(DATA.region.source)}">$1</a>`);
 $("src").href = DATA.region.source;
 $("faclink").href = DATA.facone;
 
@@ -192,7 +192,7 @@ function pattern(s) {          // "every 2nd & 4th Friday, September–June"
 }
 
 /* ---------- Exact dates of FAC's own series, read from the FACONE calendar ---------- */
-const FAC = {};
+const FAC = { ...DATA.facDates };   // from the nightly build; refreshed below if the FACONE calendar can be reached
 async function loadFacone() {
   const feeds = [...new Set(DATA.dances.flatMap(d => d.sessions.map(s => s.feed)).filter(Boolean))];
   await Promise.all(feeds.map(async f => {

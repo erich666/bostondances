@@ -1,11 +1,15 @@
-# Build the page from data/ and publish it with GitHub Pages,
-# at https://erich666.github.io/bostondances/ , every time main changes.
+# Build the page and publish it with GitHub Pages, at https://erich666.github.io/bostondances/ ,
+# every night, and on every push to main. Each nightly run also re-reads the FACONE calendar's
+# dates and checks FAC's listings page for changes (see watch.py).
 name: Build and publish page
 
 on:
+  schedule:
+    - cron: "17 8 * * *"    # nightly, about 3-4am Boston time (cron is in UTC)
+    - cron: "47 14 * * *"   # again about 9-10am, since GitHub sometimes delays or skips scheduled runs
+  workflow_dispatch:        # "Run workflow" button on the Actions tab
   push:
     branches: [main]
-  workflow_dispatch:        # "Run workflow" button on the Actions tab
 
 permissions:
   contents: read
@@ -39,3 +43,56 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Compare FAC's listings page with the copy saved in watch/. When it changed, save the
+  # new copy and open an issue labelled fac-changed (or comment on the open one) showing
+  # what changed, so the data file can be updated. GitHub e-mails the repository's owner.
+  watch:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare FAC's listings page with the saved copy
+        run: python watch.py
+      - name: Save the new copy
+        run: |
+          git add watch
+          if git diff --cached --quiet; then echo "No changes."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "FAC listings page changed: save new copy"
+          git push
+      - name: Open or update the issue
+        if: hashFiles('watch-report.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create fac-changed --color d93f0b \
+            --description "FAC's listings page changed" 2>/dev/null || true
+          num=$(gh issue list --label fac-changed --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file watch-report.md
+          else
+            gh issue create --label fac-changed \
+              --title "FAC's listings changed: check data/" --body-file watch-report.md
+          fi
+
+  # GitHub pauses scheduled workflows after 60 days with no repository activity. Re-enabling
+  # this workflow each run restarts that count, so the nightly rebuild keeps going without
+  # anyone pushing. A separate job, so it runs even on a night the build fails.
+  keepalive:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the nightly schedule from being paused
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/publish.yml/enable"

@@ -17,6 +17,7 @@ import pathlib
 import re
 import shutil
 import sys
+import urllib.request
 
 import geocode
 
@@ -25,6 +26,7 @@ OUT = ROOT / "site"
 DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 # Exact dates for the Folk Arts Center's own series, with subscribable feeds.
 FACONE = "https://erich666.github.io/facone/"
+UA = "bostondances/1.0 (+https://github.com/erich666/bostondances)"
 
 
 def load(path):
@@ -110,6 +112,27 @@ def build_region(mod, problems):
     return dances
 
 
+def facone_dates(keys, problems):
+    """Dates of the Folk Arts Center's own series, from the FACONE calendar's feeds
+    ({"friday": ["2026-09-18", ...]}). Only today's and later dates are kept. The page
+    also re-reads the feeds in the visitor's browser; these are the fallback."""
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=-5))).date().isoformat()
+    out = {}
+    for key in sorted(keys):
+        try:
+            req = urllib.request.Request(f"{FACONE}facone-{key}.ics", headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                text = r.read().decode("utf-8", errors="replace")
+        except OSError as e:
+            problems.append(f"could not read FACONE dates for {key!r}: {e}")
+            continue
+        events = text.split("BEGIN:VEVENT")[1:]
+        dates = sorted({f"{m[0]}-{m[1]}-{m[2]}" for e in events
+                        for m in re.findall(r"(?m)^DTSTART[^:\r\n]*:(\d{4})(\d\d)(\d\d)", e)})
+        out[key] = [d for d in dates if d >= today]
+    return out
+
+
 def main():
     problems = []
     OUT.mkdir(exist_ok=True)
@@ -122,6 +145,7 @@ def main():
         loaded.append((path, mod, build_region(mod, problems)))
         all_venues |= set(mod.VENUES.values())
     coords = geocode.locate(sorted(all_venues))
+    fac = facone_dates({s["feed"] for _, _, ds in loaded for d in ds for s in d["sessions"] if s["feed"]}, problems)
     for path, mod, dances in loaded:
         places = {}
         for d in dances:
@@ -132,7 +156,8 @@ def main():
                 problems.append(f"no map location for {d['venue']!r}; see geocache.json")
         data = {
             "region": mod.REGION, "styles": mod.STYLES, "dances": dances, "places": places,
-            "facone": FACONE, "updated": dt.date.today().isoformat(),
+            "facone": FACONE, "facDates": {k: v for k, v in fac.items() if any(
+                s["feed"] == k for d in dances for s in d["sessions"])}, "updated": dt.date.today().isoformat(),
         }
         page = template.replace("/*__DATA__*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
         page = page.replace("__TITLE__", mod.REGION["title"])

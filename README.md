@@ -35,7 +35,8 @@ Views: by day of the week, by dance style, and the next two weeks. Style buttons
 | `build.py` | Reads every `data/*.py`, writes one page each into `site/`. |
 | `geocode.py`, `geocache.json`, `leaflet/` | The map, as in the FACONE calendar. |
 | `icons/` | Tab icon. |
-| `.github/workflows/publish.yml` | Runs `build.py` and publishes `site/` to GitHub Pages on every push to `main`. |
+| `.github/workflows/publish.yml` | Rebuilds and publishes the page nightly and on every push to `main`; nightly, also runs `watch.py`. |
+| `watch.py`, `watch/` | Nightly check of FAC's listings page; see below. |
 
 ## Updating
 
@@ -47,6 +48,35 @@ Views: by day of the week, by dance style, and the next two weeks. Style buttons
    `python -m http.server -d site`, then http://localhost:8000/.
 4. Commit and push. GitHub Actions rebuilds and publishes the page in a minute or two.
    You can also edit `data/boston.py` right on github.com: committing the edit publishes it.
+
+## Nightly rebuild
+
+GitHub Actions rebuilds and publishes the page:
+
+- nightly at about 3–4am Boston time, and again at about 9–10am, since GitHub sometimes
+  delays or skips scheduled runs when it's busy,
+- on every push to `main`,
+- and whenever you press **Run workflow** on the repository's Actions tab.
+
+Each build re-reads the [FACONE calendar](https://erich666.github.io/facone/)'s dates for the
+Folk Arts Center's own series. The page itself works out "today" from the visitor's clock (in
+Boston time), so it only ever shows today's and later dates, even if a night's rebuild is late:
+"Next:" dates, the next-two-weeks view and the calendar buttons all start from today.
+
+GitHub pauses scheduled workflows in a repository with no activity for 60 days, so each
+scheduled run also re-enables the workflow (the `keepalive` job), which restarts that count.
+If the page ever stops updating (the "Last updated" date at the bottom gets old), open the
+Actions tab, select "Build and publish page", and enable it or press **Run workflow**.
+
+## Noticing FAC changes
+
+The listings are typed by hand in `data/boston.py`, since FAC's page describes schedules in
+free-form words. Instead of reading them automatically, each scheduled run compares the visible
+text of FAC's listings page (each region's `REGION["source"]`) with the copy saved in `watch/`,
+leaving out the site's menus and footer. When it changed, the run saves the new copy and opens
+an issue labelled `fac-changed` showing the lines that changed, or comments on the open one.
+GitHub e-mails you about it. Update the data file to match (or decide nothing needs changing)
+and close the issue. `python watch.py` runs the same check locally.
 
 ## More regions
 
