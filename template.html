@@ -81,6 +81,9 @@
   .mapnote { color: var(--muted); font-size: .8rem; margin: 4px 0 0; }
   .leaflet-popup-content { font: 13px/1.4 system-ui, sans-serif; }
   .leaflet-popup-content .ev { display: block; margin: .4rem 0 0; }
+  .pie span { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #fff; opacity: .85;
+              box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.3); }
+  .pie:hover span, .pie:focus span { opacity: 1; }
   .leaflet-popup-content a { color: var(--accent); }
 
   footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); margin-top: 40px; padding: 18px 0 40px; }
@@ -107,11 +110,11 @@
   </div>
   <p class="hint" style="margin-top:0">Click a dance style to show only that style, then click others to add or remove them.</p>
   <div class="filters" id="filters"></div>
-  <p class="hint key">Colors show the dance style, matching the dots on the buttons above: the stripe down each listing’s left edge and its style labels, and the dots on the map. A white map dot with a dark ring is a hall where more than one style meets.</p>
+  <p class="hint key">Colors show the dance style, matching the dots on the buttons above: the stripe down each listing’s left edge and its style labels, and the dots on the map. A map dot for a hall where more than one style meets is a pie, split among those styles’ colors.</p>
   <div class="maprow"><button type="button" class="btn" id="mapbtn" aria-expanded="false" aria-controls="mapbox">Show map</button></div>
   <div id="mapbox" hidden>
     <div id="map"></div>
-    <p class="mapnote">One dot per hall, in its dance style’s color, or white with a dark ring when more than one style meets there; bigger dots have more dances. Click a dot to see its dances. The style buttons filter the map too.</p>
+    <p class="mapnote">One dot per hall, in its dance style’s color, or a pie of colors when more than one style meets there; bigger dots have more dances. Click a dot to see its dances. The style buttons filter the map too.</p>
   </div>
   <div id="list"></div>
 
@@ -442,9 +445,22 @@ function drawMap(fit) {
   for (const [venue, m] of Object.entries(dots)) {
     const here = DATA.dances.filter(d => d.venue === venue && shownDance(d));
     if (!here.length) { m.remove(); continue; }
-    const styles = new Set(here.flatMap(d => d.styles.filter(k => on.has(k))));
-    const one = styles.size === 1 && ST[[...styles][0]].color;
-    m.setStyle(one ? { color: one, fillColor: one, fillOpacity: .6, weight: 1.5 } : { color: "#2b2420", fillColor: "#fff", fillOpacity: .9, weight: 3 }).setRadius(6 + 3 * Math.sqrt(here.reduce((n, d) => n + Math.max(1, d.sessions.length), 0))).addTo(map);
+    // Pie slices in each style's color, sized by how many sessions of that style meet here.
+    const share = {};
+    let n = 0;
+    for (const d of here) {
+      const ks = d.styles.filter(k => on.has(k)), w = Math.max(1, d.sessions.length);
+      n += w;
+      for (const k of ks) share[k] = (share[k] || 0) + w / ks.length;
+    }
+    let at = 0;
+    const stops = used.filter(k => share[k]).map(k => {
+      const a = at; at += 360 * share[k] / n;
+      return `${ST[k].color} ${a.toFixed(1)}deg ${at.toFixed(1)}deg`;
+    }).join(", ");
+    const size = Math.round(2 * (6 + 3 * Math.sqrt(n)));
+    m.setIcon(L.divIcon({ className: "pie", iconSize: [size, size], popupAnchor: [0, -size / 2],
+      html: `<span style="background:conic-gradient(${stops})"></span>` })).addTo(map);
     pts.push(m.getLatLng());
   }
   if (fit && pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [25, 25], maxZoom: 14 });
@@ -454,7 +470,7 @@ function initMap() {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   for (const [venue, p] of Object.entries(DATA.places))
-    dots[venue] = L.circleMarker([p.lat, p.lon], { weight: 1.5, fillOpacity: .55 }).bindPopup(() => popup(venue));
+    dots[venue] = L.marker([p.lat, p.lon], { title: venue, alt: venue, riseOnHover: true }).bindPopup(() => popup(venue));
   drawMap(true);
 }
 $("mapbtn").onclick = () => {
