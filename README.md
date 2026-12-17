@@ -31,6 +31,14 @@ Roaring Jelly; the Folk Arts Center's own series come from the
 [FACONE events calendar](https://erich666.github.io/facone/). See `sources.py` for how each is
 read, and the `source` entries in `data/boston.py`. `python sources.py` shows what each gives now.
 
+**Holidays.** Dates worked out from a pattern ("4th Fridays", "Thursdays") skip Thanksgiving
+and Christmas Day, since a dance is very unlikely then: they don't appear as "Next:" dates or
+in the next-two-weeks view, the date picker warns if you choose one, and the repeating `.ics`
+file leaves them out for the next 20 years (Google Calendar's repeat link can't, so delete them
+there if they come up). A date a group's own calendar lists is always shown, holiday or not.
+New Year's Day is not skipped, since some groups do dance then. The rule is `holiday()` in
+`template.html`.
+
 Views: by day of the week, by dance style, and the next two weeks. Style buttons filter, and
 **Show map** shows the halls (same map code as the FACONE calendar).
 
