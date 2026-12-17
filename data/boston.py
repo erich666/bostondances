@@ -40,17 +40,17 @@ REGION = {
 }
 
 STYLES = {
-    "balkan":   {"name": "Balkan & International", "color": "#c0392b"},
-    "english":  {"name": "English Country", "color": "#2a6f97"},
-    "family":   {"name": "Family Dance", "color": "#b7950b"},
-    "greek":    {"name": "Greek", "color": "#1f618d"},
-    "hungarian": {"name": "Hungarian", "color": "#7d3c98",
+    "balkan":   {"name": "Balkan & International", "color": "#c2185b"},
+    "english":  {"name": "English Country", "color": "#1565c0"},
+    "family":   {"name": "Family Dance", "color": "#9a7400"},
+    "greek":    {"name": "Greek", "color": "#00838f"},
+    "hungarian": {"name": "Hungarian", "color": "#b71c1c",
                   "empty": "There are no regularly scheduled Hungarian dances at this time."},
-    "israeli":  {"name": "Israeli", "color": "#117a65"},
-    "contra":   {"name": "Contras & Squares", "color": "#d35400"},
-    "scandinavian": {"name": "Scandinavian", "color": "#1e8449"},
-    "scottish": {"name": "Scottish Country", "color": "#6c3483"},
-    "vintage":  {"name": "Swing, Vintage & Waltz", "color": "#7b241c"},
+    "israeli":  {"name": "Israeli", "color": "#2e7d32"},
+    "contra":   {"name": "Contras & Squares", "color": "#e65100"},
+    "scandinavian": {"name": "Scandinavian", "color": "#546e7a"},
+    "scottish": {"name": "Scottish Country", "color": "#6a1b9a"},
+    "vintage":  {"name": "Swing, Vintage & Waltz", "color": "#6d4c41"},
 }
 
 VENUES = {

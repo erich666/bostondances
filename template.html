@@ -107,10 +107,11 @@
   </div>
   <p class="hint" style="margin-top:0">Click a dance style to show only that style, then click others to add or remove them.</p>
   <div class="filters" id="filters"></div>
+  <p class="hint key">Colors show the dance style, matching the dots on the buttons above: the stripe down each listing’s left edge and its style labels, and the dots on the map. A white map dot with a dark ring is a hall where more than one style meets.</p>
   <div class="maprow"><button type="button" class="btn" id="mapbtn" aria-expanded="false" aria-controls="mapbox">Show map</button></div>
   <div id="mapbox" hidden>
     <div id="map"></div>
-    <p class="mapnote">One dot per hall; bigger dots have more dances, and a dot takes a style’s color when only that style meets there. Click a dot to see its dances. The style buttons filter the map too.</p>
+    <p class="mapnote">One dot per hall, in its dance style’s color, or white with a dark ring when more than one style meets there; bigger dots have more dances. Click a dot to see its dances. The style buttons filter the map too.</p>
   </div>
   <div id="list"></div>
 
@@ -442,8 +443,8 @@ function drawMap(fit) {
     const here = DATA.dances.filter(d => d.venue === venue && shownDance(d));
     if (!here.length) { m.remove(); continue; }
     const styles = new Set(here.flatMap(d => d.styles.filter(k => on.has(k))));
-    const c = styles.size === 1 ? ST[[...styles][0]].color : "#2b2420";
-    m.setStyle({ color: c, fillColor: c }).setRadius(6 + 3 * Math.sqrt(here.reduce((n, d) => n + Math.max(1, d.sessions.length), 0))).addTo(map);
+    const one = styles.size === 1 && ST[[...styles][0]].color;
+    m.setStyle(one ? { color: one, fillColor: one, fillOpacity: .6, weight: 1.5 } : { color: "#2b2420", fillColor: "#fff", fillOpacity: .9, weight: 3 }).setRadius(6 + 3 * Math.sqrt(here.reduce((n, d) => n + Math.max(1, d.sessions.length), 0))).addTo(map);
     pts.push(m.getLatLng());
   }
   if (fit && pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [25, 25], maxZoom: 14 });
