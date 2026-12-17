@@ -173,7 +173,13 @@ const isoTime = (day, hhmm) => `${day}T${hhmm}:00${offset(day)}`;
 
 /* ---------- Schedules ---------- */
 const inSeason = (s, d) => !s.months || s.months.includes(d.getMonth() + 1);
+// Christmas Day: a group's own calendar may list it, but a date worked out from a pattern
+// ("4th Fridays") almost certainly has no dance, so those skip it everywhere.
+const xmas = d => d.getMonth() === 11 && d.getDate() === 25;
 function fits(s, d) {          // does session s meet on date d? (irregular: could it?)
+  return !xmas(d) && fitsPattern(s, d);
+}
+function fitsPattern(s, d) {   // the usual pattern alone
   if (wd(d) !== s.day || !inSeason(s, d)) return false;
   if (!s.nth || !s.nth.length) return true;
   const n = Math.ceil(d.getDate() / 7), last = addDays(d, 7).getMonth() !== d.getMonth();
@@ -281,7 +287,14 @@ function ics(d, s, day, repeating) {
     "DTSTAMP:" + utcStamp(new Date().toISOString()),
     `DTSTART;TZID=${TZ}:${compact(day)}T${compact(s.start)}00`,
     `DTEND;TZID=${TZ}:${compact(day)}T${compact(endOf(s))}00`];
-  if (repeating) L.push("RRULE:" + s.rrule);
+  if (repeating) {
+    L.push("RRULE:" + s.rrule);
+    const y0 = parse(day).getFullYear();     // leave out Christmas Day for the next 20 years
+    for (let y = y0; y < y0 + 20; y++) {
+      const c = new Date(y, 11, 25);
+      if (iso(c) >= day && fitsPattern(s, c)) L.push(`EXDATE;TZID=${TZ}:${y}1225T${compact(s.start)}00`);
+    }
+  }
   L.push("SUMMARY:" + x(d.name), "LOCATION:" + x(d.venue), "DESCRIPTION:" + x(body(d, s, repeating)));
   if (d.url) L.push("URL:" + d.url);
   L.push("END:VEVENT", "END:VCALENDAR");
@@ -315,7 +328,7 @@ function openMenu(btn) {
     el("sub", `${pattern(s)}, ${timeRange(s)}, starting ${fmtDate(day)}`);
     link(calMenu, "Google Calendar", googleRepeating(d, s, day));
     link(calMenu, "Apple Calendar, Outlook, other (.ics file)", blobURL(ics(d, s, day, true)), fileName(d, "repeating"));
-    el("sub", "Outlook.com and Yahoo can’t take a repeating event from a link: download the .ics file, then in Outlook.com use Add calendar → Upload from file. The repeats follow the usual pattern only, so holidays and cancellations aren’t included.");
+    el("sub", "Outlook.com and Yahoo can’t take a repeating event from a link: download the .ics file, then in Outlook.com use Add calendar → Upload from file. The repeats follow the usual pattern only, so holidays and cancellations aren’t included, except that the .ics file leaves out Christmas Day; in Google Calendar, delete that date if it comes up.");
     const r = btn.getBoundingClientRect();
     calMenu.style.left = (scrollX + Math.max(4, Math.min(r.left, innerWidth - 330))) + "px";
     calMenu.style.top = (scrollY + r.bottom + 4) + "px";
@@ -350,7 +363,8 @@ function openMenu(btn) {
   const box = el("");
   const fill = () => {
     box.textContent = ""; const day = inp.value || first;
-    warn.textContent = wd(parse(day)) !== s.day ? `That’s a ${DAYNAME[wd(parse(day))]}; this dance meets on ${DAYNAME[s.day]}s.` : "";
+    warn.textContent = wd(parse(day)) !== s.day ? `That’s a ${DAYNAME[wd(parse(day))]}; this dance meets on ${DAYNAME[s.day]}s.` :
+      xmas(parse(day)) && !(known && known.length) ? "That’s Christmas Day: there’s very unlikely to be a dance." : "";
     for (const [t, h] of oneLinks(d, s, day)) link(box, t, h);
     link(box, "Apple Calendar / other (.ics file)", blobURL(ics(d, s, day, false)), fileName(d, day));
   };
