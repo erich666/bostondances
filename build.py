@@ -7,6 +7,8 @@ its REGION["page"] says which file). Also copied into site/: leaflet/ (the map,
 loaded only when someone clicks "Show map") and the tab icon.
 
 New venues are looked up on OpenStreetMap and saved in geocache.json (see geocode.py).
+Sessions with a "source" get their exact dates from the group's own website (see
+sources.py); if it can't be read, the page falls back to the usual pattern, with a warning.
 Nothing else is generated: the "+ Add to calendar" menus build their links and
 .ics files in the visitor's browser.
 """
@@ -20,6 +22,7 @@ import sys
 import urllib.request
 
 import geocode
+import sources
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "site"
@@ -102,6 +105,7 @@ def build_region(mod, problems):
                 "start": s["start"], "end": s.get("end"),
                 "when": s["when"],
                 "feed": s.get("feed"),
+                "source": s.get("source"),      # replaced in main() by "dates" and "src"
             })
         dances.append({
             "name": d["name"], "styles": d["styles"], "sponsor": d.get("sponsor", ""),
@@ -110,6 +114,39 @@ def build_region(mod, problems):
             "about": d.get("about", ""), "updated": d.get("updated", ""), "sessions": sessions,
         })
     return dances
+
+
+def own_dates(dances, problems):
+    """Give each session with a "source" its exact dates from the group's own website:
+    "dates" ([{"date", "start", "end"}], from today on) and "src" ({"name", "link"}).
+    Dates on another weekday go to the dance's session for that weekday, if it has one."""
+    today = sources.boston(dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)).date()
+    cache = {}
+    for d in dances:
+        claimed, offered = set(), {}
+        for s in d["sessions"]:
+            src = s.pop("source", None)
+            s["dates"], s["src"] = None, None
+            if not src:
+                continue
+            key = json.dumps(src, sort_keys=True)
+            if key not in cache:
+                try:
+                    cache[key] = sources.fetch(src, today)
+                except (sources.SourceError, KeyError, ValueError) as e:
+                    cache[key] = e
+            got = cache[key]
+            if isinstance(got, Exception):
+                problems.append(f"{d['name']}: own dates not read, so using the usual pattern: {got}")
+                continue
+            mine = [e for e in got if dt.date.fromisoformat(e["date"]).weekday() == s["day"]]
+            s["dates"] = [{"date": e["date"], "start": e["start"], "end": e["end"]} for e in mine]
+            s["src"] = {"name": src["name"], "link": src.get("link") or src.get("url")}
+            claimed |= {e["date"] for e in mine}
+            offered.update({e["date"]: e for e in got})
+        for day, e in sorted(offered.items()):
+            if day not in claimed:
+                problems.append(f"{d['name']}: {day} ({e['title'][:40]}) is on a weekday none of its sessions has")
 
 
 def facone_dates(keys, problems):
@@ -142,7 +179,9 @@ def main():
     loaded = []
     for path in regions:
         mod = load(path)
-        loaded.append((path, mod, build_region(mod, problems)))
+        dances = build_region(mod, problems)
+        own_dates(dances, problems)
+        loaded.append((path, mod, dances))
         all_venues |= set(mod.VENUES.values())
     coords = geocode.locate(sorted(all_venues))
     fac = facone_dates({s["feed"] for _, _, ds in loaded for d in ds for s in d["sessions"] if s["feed"]}, problems)

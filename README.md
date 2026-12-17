@@ -19,9 +19,17 @@ Every listing has two kinds of button:
   Outlook (desktop, and Outlook.com through Add calendar → Upload from file) and most others
   import. Outlook.com's and Yahoo's add-event links can't carry a repeat.
 
-There are no subscription feeds. The Folk Arts Center's own series (no fixed pattern) link
-to the [FACONE events calendar](https://erich666.github.io/facone/), and the page reads that
-calendar's dates to show their real next date.
+There are no subscription feeds.
+
+**Exact dates.** Where a group's own website lists its dates, the page uses those rather than
+working them out from the usual pattern, since the group's site is more up to date than FAC's
+listing: holidays, skipped weeks, extra dates and changed times all show. Those listings link
+"All dates on …" to the group's calendar, the one-date button offers a list of the real dates,
+and there's no repeat button. Today that's CDS Boston (Wednesday, Harvard Square, ACE and
+summer English), BIDA, Monday Contras, Temple Ner Tamid, Tuesday Night Revival, Zdravets and
+Roaring Jelly; the Folk Arts Center's own series come from the
+[FACONE events calendar](https://erich666.github.io/facone/). See `sources.py` for how each is
+read, and the `source` entries in `data/boston.py`. `python sources.py` shows what each gives now.
 
 Views: by day of the week, by dance style, and the next two weeks. Style buttons filter, and
 **Show map** shows the halls (same map code as the FACONE calendar).
@@ -33,6 +41,7 @@ Views: by day of the week, by dance style, and the next two weeks. Style buttons
 | `data/boston.py` | **All the listings.** How to write a schedule is explained at the top. |
 | `template.html` | The page's HTML, CSS and JavaScript (calendar links and `.ics` files are made in the browser). |
 | `build.py` | Reads every `data/*.py`, writes one page each into `site/`. |
+| `sources.py` | Reads exact dates from groups' own calendars (iCalendar feeds, CDS Boston's events, and a few pages that list dates as text). |
 | `geocode.py`, `geocache.json`, `leaflet/` | The map, as in the FACONE calendar. |
 | `icons/` | Tab icon. |
 | `.github/workflows/publish.yml` | Rebuilds and publishes the page nightly and on every push to `main`; nightly, also runs `watch.py`. |
@@ -58,8 +67,10 @@ GitHub Actions rebuilds and publishes the page:
 - on every push to `main`,
 - and whenever you press **Run workflow** on the repository's Actions tab.
 
-Each build re-reads the [FACONE calendar](https://erich666.github.io/facone/)'s dates for the
-Folk Arts Center's own series. The page itself works out "today" from the visitor's clock (in
+Each build re-reads the groups' own calendars, and the
+[FACONE calendar](https://erich666.github.io/facone/)'s dates for the Folk Arts Center's own
+series. If a group's calendar can't be read, that listing falls back to its usual pattern, and
+the scheduled run opens an issue labelled `source-broken` (once; close it when fixed). The page itself works out "today" from the visitor's clock (in
 Boston time), so it only ever shows today's and later dates, even if a night's rebuild is late:
 "Next:" dates, the next-two-weeks view and the calendar buttons all start from today.
 

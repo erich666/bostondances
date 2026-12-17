@@ -10,6 +10,10 @@ changed, the new copy is saved and a readable report is written to
 watch-report.md. Nothing in data/ is changed: a person reads the report and
 updates the listings.
 
+It also tries each group's own calendar that a session names as its "source" (see
+sources.py). If one can't be read, or no longer reads as expected, it writes
+source-report.md, so the source can be fixed; meanwhile the page uses the usual pattern.
+
 Exit status: 0 whether or not anything changed; 1 if no page could be fetched.
 The nightly GitHub workflow (.github/workflows/publish.yml) commits the new
 copies and opens or updates an issue with the report.
@@ -25,6 +29,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent
 SNAP = ROOT / "watch"
 REPORT = ROOT / "watch-report.md"
+SOURCE_REPORT = ROOT / "source-report.md"
 HOME = "https://www.facone.org/index.html"
 MAX_REPORT = 60000  # GitHub issue bodies are limited to 65536 characters
 
@@ -58,7 +63,41 @@ def fetch(url):
         return r.read().decode("utf-8", errors="replace")
 
 
+def check_sources():
+    """Try every group's own calendar; write source-report.md if any can't be read."""
+    import datetime as dt
+    import sources as src
+    today = src.boston(dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)).date()
+    seen, bad = set(), []
+    for path in sorted((ROOT / "data").glob("*.py")):
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for d in mod.DANCES:
+            for s in d["sessions"]:
+                key = repr(sorted(s.get("source", {}).items()))
+                if not s.get("source") or key in seen:
+                    continue
+                seen.add(key)
+                try:
+                    src.fetch(s["source"], today)
+                except (src.SourceError, KeyError, ValueError) as e:
+                    bad.append(f"- **{d['name']}** (`data/{path.name}`): {e}")
+    print(f"{len(seen)} group calendars checked, {len(bad)} could not be read")
+    for line in bad:
+        print(line)
+    if bad:
+        SOURCE_REPORT.write_text(
+            "These groups' own calendars could not be read, so the page is showing dates worked out from "
+            "their usual pattern instead. If a site moved or changed its layout, fix the session's `source` "
+            "in the data file or the matching code in `sources.py`; if it's only down, this clears itself. "
+            "Close this issue once it's fixed.\n\n" + "\n".join(bad) + "\n", encoding="utf-8")
+    elif SOURCE_REPORT.exists():
+        SOURCE_REPORT.unlink()
+
+
 def main():
+    check_sources()
     SNAP.mkdir(exist_ok=True)
     try:
         menus = set(visible_text(fetch(HOME)))

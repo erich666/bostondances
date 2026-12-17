@@ -119,7 +119,7 @@
   <div id="list"></div>
 
   <footer>
-    <p>An unofficial page compiled from the Folk Arts Center of New England’s <a id="src">Folk Dancing ’Round Boston</a> listings, where each listing’s “updated” date comes from. To add or correct a listing, contact FAC’s web editor through that page. Dates of the Folk Arts Center’s own series come from my <a id="faclink">FACONE events calendar</a>, which lists every date. Last updated <span id="updated"></span>.</p>
+    <p>An unofficial page compiled from the Folk Arts Center of New England’s <a id="src">Folk Dancing ’Round Boston</a> listings, where each listing’s “updated” date comes from. To add or correct a listing, contact FAC’s web editor through that page. Where a group’s own website lists its dates, the page uses those instead, read each night, along with any times and wording that differ from FAC’s listing; dates of the Folk Arts Center’s own series come from my <a id="faclink">FACONE events calendar</a>. Last updated <span id="updated"></span>.</p>
     <p>Short link to this page, for sharing: <a href="https://bit.ly/bostondances">bit.ly/bostondances</a> · Source code and how to update it: <a href="https://github.com/erich666/bostondances">github.com/erich666/bostondances</a></p>
     <p>You might also be interested in my <a href="https://erich666.github.io/folkstuff/">folk &amp; trad music calendar</a> for Somerville and Cambridge, or my <a href="https://erich666.github.io/boston_song_sessions/">Boston song sessions list</a> of pub sings and chantey sings.</p>
     <p>This is a not-for-profit hobby project. The page has no ads, tracking, or analytics, and it collects and stores nothing about its visitors, not even in your own browser. “+ Add to calendar” opens your calendar service’s own new-event page, or makes the .ics file in your browser. If you click “Show map”, your browser then loads the map images from OpenStreetMap.</p>
@@ -179,10 +179,17 @@ function fits(s, d) {          // does session s meet on date d? (irregular: cou
   const n = Math.ceil(d.getDate() / 7), last = addDays(d, 7).getMonth() !== d.getMonth();
   return s.nth.includes(n) || (last && s.nth.includes(-1));
 }
-const exact = s => s.feed && FAC[s.feed];        // exact dates from the FACONE calendar, once loaded
-function nextDate(s, from) {   // next date it meets (or, for "dates vary", could meet)
+// Exact dates, where known: s.dates = [{date, start, end}], from the group's own website
+// (read at each nightly build) or, for FAC's own series, the FACONE calendar.
+const exact = s => s.dates;
+function at(s, day) {          // the session as it is on that date: some dates have their own times
+  const e = s.dates && s.dates.find(x => x.date === day);
+  return e ? { ...s, start: e.start, end: e.end || (e.start === s.start ? s.end : null) } : s;
+}
+const upcoming = s => s.dates.filter(x => x.date >= todayISO);
+function nextDate(s, from) {   // next date it meets (or, for "dates vary", could meet); null if none posted
   const f = from || todayISO;
-  if (exact(s)) { const x = FAC[s.feed].find(x => x >= f); if (x) return x; }
+  if (exact(s)) { const x = s.dates.find(x => x.date >= f); return x ? x.date : null; }
   let d = parse(f);
   for (let i = 0; i < 400; i++, d = addDays(d, 1)) if (fits(s, d)) return iso(d);
   return f;
@@ -197,6 +204,14 @@ function pattern(s) {          // "every 2nd & 4th Friday, September–June"
 
 /* ---------- Exact dates of FAC's own series, read from the FACONE calendar ---------- */
 const FAC = { ...DATA.facDates };   // from the nightly build; refreshed below if the FACONE calendar can be reached
+function useFac() {
+  for (const d of DATA.dances) for (const s of d.sessions)
+    if (s.feed && FAC[s.feed]) {
+      s.dates = FAC[s.feed].map(date => ({ date, start: s.start, end: s.end }));
+      s.src = { name: "the FACONE calendar", link: DATA.facone };
+    }
+}
+useFac();
 async function loadFacone() {
   const feeds = [...new Set(DATA.dances.flatMap(d => d.sessions.map(s => s.feed)).filter(Boolean))];
   await Promise.all(feeds.map(async f => {
@@ -205,8 +220,9 @@ async function loadFacone() {
       if (!r.ok) return;
       const t = await r.text();
       FAC[f] = [...t.split("BEGIN:VEVENT").slice(1).join("").matchAll(/^DTSTART[^:\r\n]*:(\d{4})(\d\d)(\d\d)/gm)].map(m => `${m[1]}-${m[2]}-${m[3]}`).sort();
-    } catch (e) { /* offline or blocked: those dances just say "dates vary" */ }
+    } catch (e) { /* offline or blocked: keep the dates from the nightly build */ }
   }));
+  useFac();
 }
 
 /* ---------- + Add to calendar ---------- */
@@ -224,6 +240,7 @@ function body(d, s, repeating) {
 }
 const q = o => Object.entries(o).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
 function oneLinks(d, s, day) {
+  s = at(s, day);
   const st = isoTime(day, s.start), en = isoTime(day, endOf(s)), text = body(d, s, false);
   const g = { action: "TEMPLATE", text: d.name, location: d.venue, details: text,
     dates: compact(st.slice(0, 19)) + "/" + compact(en.slice(0, 19)), ctz: TZ };
@@ -255,6 +272,7 @@ function fold(line) {          // 75 octets a line (RFC 5545), not splitting cha
   out.push(cur); return out.join("\r\n ");
 }
 function ics(d, s, day, repeating) {
+  if (!repeating) s = at(s, day);
   const x = t => t.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n");
   const slug = d.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//bostondances//Regular folk dances//EN", "CALSCALE:GREGORIAN",
@@ -289,7 +307,7 @@ function openMenu(btn) {
   const { d, s } = SESS[btn.dataset.sid];
   blobs.forEach(u => URL.revokeObjectURL(u)); blobs = [];
   calMenu.textContent = "";
-  const first = btn.dataset.date || nextDate(s);
+  const first = btn.dataset.date || nextDate(s) || todayISO;
 
   if (btn.dataset.kind === "repeat") {
     const day = nextDate(s);
@@ -306,14 +324,29 @@ function openMenu(btn) {
     return;
   }
 
-  // One date, with a date picker (the next date it meets, or could meet)
+  // One date: a list of the known dates, or else a date picker (the next date it meets, or could meet)
   el("h", "Add one date");
   const lab = el("", "", "label");
   lab.append("Date:");
-  const inp = document.createElement("input");
-  inp.type = "date"; inp.value = first; inp.min = todayISO; lab.appendChild(inp);
+  const known = exact(s) && upcoming(s);
+  let inp;
+  if (known && known.length) {
+    inp = document.createElement("select");
+    for (const x of known.slice(0, 60)) {
+      const o = new Option(fmtDate(x.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) +
+        (x.start !== s.start || x.end !== s.end ? ", " + timeRange(x) : ""), x.date);
+      inp.add(o);
+    }
+    inp.value = first;
+  } else {
+    inp = document.createElement("input");
+    inp.type = "date"; inp.value = first; inp.min = todayISO;
+  }
+  lab.appendChild(inp);
   const warn = el("warnday");
-  if (!s.nth && !exact(s)) el("sub", "Dates vary: check the group’s schedule and pick the right date.");
+  if (known && known.length) el("sub", `Dates from ${s.src.name}.`);
+  else if (known) el("sub", `No upcoming dates are posted on ${s.src.name} yet.`);
+  else if (!s.nth) el("sub", "Dates vary: check the group’s schedule and pick the right date.");
   const box = el("");
   const fill = () => {
     box.textContent = ""; const day = inp.value || first;
@@ -364,22 +397,26 @@ const color = d => ST[d.styles.find(k => on.has(k)) || d.styles[0]].color;
 /* ---------- Cards ---------- */
 function sessHTML(d, s, opts) {
   const day = opts.date || nextDate(s), out = !inSeason(s, parse(todayISO)) && !opts.date;
+  const on = day && at(s, day);
   let next;
   if (opts.date) next = "";
-  else if (exact(s)) next = `Next: ${fmtDate(day)}`;
+  else if (exact(s)) next = day ? `Next: ${fmtDate(day)}${on.start !== s.start || on.end !== s.end ? ", " + timeRange(on) : ""}${day === todayISO ? " (today)" : ""}`
+    : "No upcoming dates posted yet";
   else if (!s.nth) next = out ? `Season starts in ${MONTH[s.months[0] - 1]}` : "";
   else next = (out ? "Off season. " : "") + `Next: ${fmtDate(day)}${day === todayISO ? " (today)" : ""}`;
   return `<div class="sess">
     <div class="when">${esc(s.when)}${opts.showTime ? " · " + timeRange(s) : ""}</div>
     ${next ? `<span class="next">${esc(next)}</span>` : ""}
-    <div class="links"><button type="button" class="cal" data-kind="one" data-sid="${s.id}"${opts.date ? ` data-date="${opts.date}"` : ""} aria-haspopup="dialog">+ Add to calendar</button>${s.rrule ? `<button type="button" class="cal" data-kind="repeat" data-sid="${s.id}" aria-haspopup="dialog">+ Repeat on calendar</button>` : ""}${s.feed ? `<a href="${esc(DATA.facone)}" target="_blank" rel="noopener">All dates (FACONE calendar)</a>` : ""}</div>
+    <div class="links"><button type="button" class="cal" data-kind="one" data-sid="${s.id}"${opts.date ? ` data-date="${opts.date}"` : ""} aria-haspopup="dialog">+ Add to calendar</button>${s.rrule && !exact(s) ? `<button type="button" class="cal" data-kind="repeat" data-sid="${s.id}" aria-haspopup="dialog">+ Repeat on calendar</button>` : ""}${exact(s) && s.src ? `<a href="${esc(s.src.link)}" target="_blank" rel="noopener">All dates on ${esc(s.src.name)}</a>` : ""}</div>
   </div>`;
 }
 function card(d, sessions, opts = {}) {
   const tags = d.styles.map(k => `<span class="tag" style="--tc:${ST[k].color}">${esc(ST[k].name)}</span>`).join("");
   const s0 = sessions[0];
-  const off = s0 && !opts.date && !inSeason(s0, parse(todayISO));
-  const left = s0 && !opts.multi ? `<div class="time">${opts.dow ? `<span class="dow">${DAYNAME[s0.day].slice(0, 3)}</span>` : ""}${timeRange(s0)}</div>` : "";
+  // faded: out of season, or (exact dates) nothing in the next six weeks
+  const soon = s => { const n = nextDate(s); return n && n <= iso(addDays(parse(todayISO), 42)); };
+  const off = s0 && !opts.date && (exact(s0) ? !sessions.some(soon) : !inSeason(s0, parse(todayISO)));
+  const left = s0 && !opts.multi ? `<div class="time">${opts.dow ? `<span class="dow">${DAYNAME[s0.day].slice(0, 3)}</span>` : ""}${timeRange(opts.date ? at(s0, opts.date) : s0)}</div>` : "";
   const title = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.name)}</a>` : esc(d.name);
   return `<article class="dance${left ? "" : " nosess"}${off ? " off" : ""}${opts.maybe ? " maybe" : ""}" style="--c:${color(d)}">
     ${left}<div>${tags}
@@ -413,11 +450,12 @@ function render() {
     if (on.size === used.length)
       for (const [k, s] of Object.entries(ST)) if (s.empty) h += `<h2 class="group">${esc(s.name)}</h2><p class="empty">${esc(s.empty)}</p>`;
   } else {
-    h += `<p class="hint">Worked out from each group’s usual schedule (the Folk Arts Center’s own series from their exact dates), so holiday breaks and cancellations don’t show here. Check before you go.</p>`;
+    h += `<p class="hint">Where a group’s own calendar lists its dates, those are shown; the rest are worked out from the group’s usual schedule, so their holiday breaks and cancellations don’t show here. Check before you go.</p>`;
     let d = parse(todayISO);
     for (let i = 0; i < 14; i++, d = addDays(d, 1)) {
       const day = iso(d);
-      const here = all.filter(x => exact(x.s) ? FAC[x.s.feed].includes(day) : x.s.nth && fits(x.s, d)).sort(byStart);
+      const here = all.filter(x => exact(x.s) ? x.s.dates.some(e => e.date === day) : x.s.nth && fits(x.s, d))
+        .sort((a, b) => at(a.s, day).start.localeCompare(at(b.s, day).start) || a.d.name.localeCompare(b.d.name));
       h += `<h2 class="group">${fmtDate(day, { weekday: "long", month: "long", day: "numeric" })}${day === todayISO ? ' <span class="today">today</span>' : ""}</h2>` +
         (here.map(x => card(x.d, [x.s], { date: day })).join("") || `<p class="empty">Nothing regular listed.</p>`);
     }
