@@ -61,7 +61,7 @@ STYLES = {
 CDS = {"kind": "tribe", "site": "https://www.cds-boston.org", "name": "CDS Boston’s calendar"}
 CDS_CAL = "https://www.cds-boston.org/events/category/english-dance-programs/"
 BIDA = {"kind": "ics", "url": "https://www.bidadance.org/events.ics", "name": "BIDA’s calendar",
-        "link": "https://www.bidadance.org/events"}
+        "link": "https://www.bidadance.org"}
 
 VENUES = {
     "park-ave": "Park Avenue Congregational Church, 50 Paul Revere Road, Arlington Heights, MA",
