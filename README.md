@@ -26,7 +26,7 @@ working them out from the usual pattern, since the group's site is more up to da
 listing: holidays, skipped weeks, extra dates and changed times all show. Those listings link
 "All dates on …" to the group's calendar, the one-date button offers a list of the real dates,
 and there's no repeat button. Today that's CDS Boston (Wednesday, Harvard Square, ACE and
-summer English), BIDA, Monday Contras, Temple Ner Tamid, Tuesday Night Revival, Zdravets and
+summer English), BIDA, NEFFA's Thursday Contras, Monday Contras, Temple Ner Tamid, Tuesday Night Revival, Zdravets and
 Roaring Jelly; the Folk Arts Center's own series come from the
 [FACONE events calendar](https://erich666.github.io/facone/). See `sources.py` for how each is
 read, and the `source` entries in `data/boston.py`. `python sources.py` shows what each gives now.
