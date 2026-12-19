@@ -149,6 +149,12 @@
   "approx": false,
   "matched": "Payson Park Church, 365 Belmont Street, Belmont, MA"
  },
+ "St. John's Episcopal Church, 74 Pleasant Street, Arlington, MA": {
+  "lat": 42.413703,
+  "lon": -71.154813,
+  "approx": false,
+  "matched": "74 Pleasant Street, Arlington, MA"
+ },
  "Temple Israel, 125 Pond Street, Sharon, MA": {
   "lat": 42.118055,
   "lon": -71.17776,

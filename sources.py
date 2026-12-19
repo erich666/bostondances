@@ -9,7 +9,8 @@ A session in data/<region>.py can name a source:
 
 kinds:
     tribe   WordPress sites using The Events Calendar; "category" is the category id
-            (see <site>/wp-json/tribe/events/v1/categories).
+            (see <site>/wp-json/tribe/events/v1/categories), or "organizer" the organizer
+            id (<site>/wp-json/tribe/events/v1/organizers?search=...).
     ics     an iCalendar feed (Google Calendar's public address, a site's .ics file);
             "match" is a regular expression the event's title must contain. Repeating
             events, skipped dates and changed dates are handled.
@@ -92,7 +93,8 @@ def boston(utc):
 def tribe(src, today):
     out, page = [], 1
     while True:
-        q = urllib.parse.urlencode({"categories": src["category"], "start_date": today.isoformat(),
+        which = {"categories": src["category"]} if "category" in src else {"organizer": src["organizer"]}
+        q = urllib.parse.urlencode({**which, "start_date": today.isoformat(),
                                     "end_date": (today + dt.timedelta(days=AHEAD)).isoformat(),
                                     "per_page": 50, "page": page})
         url = f"{src['site'].rstrip('/')}/wp-json/tribe/events/v1/events?{q}"
